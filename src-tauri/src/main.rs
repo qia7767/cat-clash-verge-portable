@@ -16,6 +16,31 @@ fn main() -> ExitCode {
 
 #[cfg(not(all(feature = "perf-harness", target_os = "macos")))]
 fn main() -> ExitCode {
+    #[cfg(all(windows, feature = "portable"))]
+    {
+        let result = (|| -> std::io::Result<()> {
+            let exe = std::env::current_exe()?;
+            let root = exe
+                .parent()
+                .ok_or_else(|| std::io::Error::other("executable directory unavailable"))?;
+            let temp = root.join("data").join("temp");
+            let webview = root.join("webview2");
+            std::fs::create_dir_all(&temp)?;
+            // SAFETY: This runs before the async runtime or any worker threads start.
+            unsafe {
+                std::env::set_var("TEMP", &temp);
+                std::env::set_var("TMP", &temp);
+                if webview.join("msedgewebview2.exe").is_file() {
+                    std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", &webview);
+                }
+            }
+            Ok(())
+        })();
+        if let Err(error) = result {
+            eprintln!("Failed to initialize portable data directory: {error}");
+            return ExitCode::FAILURE;
+        }
+    }
     let default_parallelism = std::thread::available_parallelism().map_or(1, |n| n.get());
     let worker_limit = std::cmp::min(default_parallelism, 4);
     let blocking_limit = 2 * worker_limit;

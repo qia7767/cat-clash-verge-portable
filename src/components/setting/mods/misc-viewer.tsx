@@ -274,7 +274,7 @@ export const MiscViewer = forwardRef<DialogRef>((props, ref) => {
           />
         </ListItem>
 
-        <ListItem
+        {import.meta.env.VITE_PORTABLE !== '1' && <ListItem
           data-setting-target="settings.modals.misc.fields.autoCheckUpdate"
           sx={{ padding: '5px 2px' }}
         >
@@ -288,7 +288,7 @@ export const MiscViewer = forwardRef<DialogRef>((props, ref) => {
               setValues((v) => ({ ...v, autoCheckUpdate: c }))
             }
           />
-        </ListItem>
+        </ListItem>}
 
         <ListItem
           data-setting-target="settings.modals.misc.fields.enableBuiltinEnhanced"

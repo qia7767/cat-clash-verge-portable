@@ -1,0 +1,17 @@
+{
+  "build": { "features": ["portable"], "beforeBuildCommand": "cross-env VITE_PORTABLE=1 pnpm run web:build" },
+  "app": {
+    "security": {
+      "capabilities": ["portable-desktop-capability", "desktop-windows-capability", "migrated"]
+    }
+  },
+  "bundle": {
+    "icon": ["icons/portable/32x32.png", "icons/portable/128x128.png", "icons/portable/128x128@2x.png", "icons/portable/icon.ico"],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "skip",
+        "silent": null
+      }
+    }
+  }
+}

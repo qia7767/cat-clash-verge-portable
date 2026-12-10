@@ -99,6 +99,11 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
         logging_error!(Type::Window, window.set_focus());
     });
 
+    #[cfg(windows)]
+    if let Some(portable_home) = crate::utils::dirs::portable_home_dir().map_err(|e| e.to_string())? {
+        builder = builder.data_directory(portable_home.join("webview2"));
+    }
+
     if let Some(theme) = resolved_theme {
         builder = builder.theme(Some(theme));
     }

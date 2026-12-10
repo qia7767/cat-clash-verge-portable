@@ -9,5 +9,6 @@ import {
 export const checkForUpdate = async (
   options?: CheckOptions,
 ): Promise<Update | null> => {
+  if (import.meta.env.VITE_PORTABLE === '1') return null
   return check(options ?? {})
 }

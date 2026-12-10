@@ -131,11 +131,11 @@ const SettingVergeAdvanced = ({ onError: _ }: Props) => {
         label={t('settings.components.verge.advanced.fields.openLogsDir')}
       />
 
-      <SettingItem
+      {import.meta.env.VITE_PORTABLE !== '1' && <SettingItem
         data-setting-target="settings.components.verge.advanced.fields.checkUpdates"
         onClick={onCheckUpdate}
         label={t('settings.components.verge.advanced.fields.checkUpdates')}
-      />
+      />}
 
       <SettingItem
         data-setting-target="settings.components.verge.advanced.fields.openDevTools"

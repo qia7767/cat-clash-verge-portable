@@ -551,6 +551,10 @@ pub fn init_scheme() -> Result<()> {
     use tauri::utils::platform::current_exe;
     use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
+    if crate::utils::dirs::portable_home_dir()?.is_some() {
+        return Ok(());
+    }
+
     let app_exe = current_exe()?;
     let app_exe = dunce::canonicalize(app_exe)?;
     let app_exe = app_exe.to_string_lossy().into_owned();

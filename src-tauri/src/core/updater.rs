@@ -297,6 +297,11 @@ impl SilentUpdater {
         version: &str,
         on_event: impl Fn(DownloadEvent) + Sync,
     ) -> Result<InstallUpdateOutcome> {
+        #[cfg(windows)]
+        anyhow::ensure!(
+            crate::utils::dirs::portable_home_dir()?.is_none(),
+            "Installer updates are unavailable in portable mode"
+        );
         let cancel = CancellationToken::new();
         {
             let mut slot = self.manual_cancel.lock();

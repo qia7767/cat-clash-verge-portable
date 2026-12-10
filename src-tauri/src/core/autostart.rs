@@ -3,6 +3,10 @@ use anyhow::Result;
 use clash_verge_logging::{Type, logging};
 
 pub async fn update_launch() -> Result<()> {
+    #[cfg(windows)]
+    if crate::utils::dirs::portable_home_dir()?.is_some() {
+        anyhow::bail!("Auto-start is unavailable in portable mode");
+    }
     let enable_auto_launch = { Config::verge().await.latest_arc().enable_auto_launch };
     let is_enable = enable_auto_launch.unwrap_or(false);
     logging!(info, Type::System, "Setting auto-launch enabled state to: {is_enable}");

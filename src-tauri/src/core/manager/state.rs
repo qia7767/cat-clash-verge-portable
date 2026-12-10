@@ -420,6 +420,26 @@ impl CoreManager {
     }
 
     pub(super) async fn stop_core_by_service(&self) -> Result<()> {
+        #[cfg(all(windows, feature = "portable"))]
+        {
+            match tokio::time::timeout(
+                std::time::Duration::from_secs(2),
+                service::get_clash_log_snapshot_by_service(),
+            )
+            .await
+            {
+                Ok(Ok(snapshot)) => match dirs::service_log_dir() {
+                    Ok(dir) => {
+                        if let Err(error) = tokio::fs::write(dir.join("service_latest.log"), snapshot).await {
+                            logging!(warn, Type::Service, "Failed to save service core log: {error}");
+                        }
+                    }
+                    Err(error) => logging!(warn, Type::Service, "Failed to resolve service log directory: {error}"),
+                },
+                Ok(Err(error)) => logging!(warn, Type::Service, "Failed to capture service core log: {error}"),
+                Err(_) => logging!(warn, Type::Service, "Timed out capturing service core log"),
+            }
+        }
         service::stop_core_by_service().await?;
         self.core_stopped();
         Ok(())

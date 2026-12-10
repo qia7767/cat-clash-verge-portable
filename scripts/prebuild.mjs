@@ -621,7 +621,9 @@ async function resolveServiceBundle() {
     return
   }
   const { archiveFile, downloadURL } = resolveServiceRelease(
-    cargoManifest,
+    /\bworkspace\s*=\s*true\b/.test(serviceDependency ?? '')
+      ? await fsp.readFile(path.join(cwd, 'Cargo.toml'), 'utf8')
+      : cargoManifest,
     SIDECAR_HOST,
     platform,
   )

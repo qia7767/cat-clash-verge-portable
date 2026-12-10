@@ -17,3 +17,17 @@ target
 .vfox
 .claude
 .zed
+src-tauri/webview2
+portable-preview/
+portable-data-preview/
+portable-test-build/
+portable-cat-preview/
+portable-cat-sized-preview/
+build-logs/
+release-artifacts/
+
+# Portable user data and local Python cache must never be published.
+data/
+.config/
+__pycache__/
+*.py[cod]

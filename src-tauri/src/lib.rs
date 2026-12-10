@@ -116,6 +116,10 @@ mod app_init {
     /// Setup window state management
     pub fn setup_window_state(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         logging!(debug, Type::Setup, "初始化窗口状态管理...");
+        #[cfg(windows)]
+        if crate::utils::dirs::portable_home_dir()?.is_some() {
+            return Ok(());
+        }
         let window_state_plugin = tauri_plugin_window_state::Builder::new()
             .with_filename(files::WINDOW_STATE)
             .with_state_flags(tauri_plugin_window_state::StateFlags::default())
@@ -298,6 +302,12 @@ pub fn run() -> std::process::ExitCode {
 
             if let tauri::WindowEvent::CloseRequested { api, .. } = api {
                 api.prevent_close();
+                #[cfg(all(windows, feature = "portable"))]
+                {
+                    AsyncHandler::spawn(|| async { crate::feat::quit().await });
+                    return;
+                }
+                #[cfg(not(all(windows, feature = "portable")))]
                 if let Some(window) = WindowManager::get_main_window() {
                     let _ = window.hide();
                 }

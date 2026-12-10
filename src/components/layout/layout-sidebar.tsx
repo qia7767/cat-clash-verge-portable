@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import iconDark from '@/assets/image/icon_dark.svg?react'
 import iconLight from '@/assets/image/icon_light.svg?react'
 import LogoSvg from '@/assets/image/logo.svg?react'
+import portableCat from '@/assets/image/portable-cat-sized.svg'
 import { useVerge } from '@/hooks/use-verge'
 import { useNavMenuOrder } from '@/pages/_layout/hooks'
 import { navItems } from '@/pages/_navigation'
@@ -130,7 +131,7 @@ export const LayoutSidebar = (props: LayoutSidebarProps) => {
             justifyContent: 'space-between',
           }}
         >
-          <SvgIcon
+          {import.meta.env.VITE_PORTABLE === '1' ? <Box component="img" src={portableCat} alt="Clash" sx={{ width: 36, height: 36, mt: '-3px', mr: '5px', ml: '-3px', objectFit: 'contain' }} /> : <SvgIcon
             component={isDark ? iconDark : iconLight}
             style={{
               height: '36px',
@@ -140,7 +141,7 @@ export const LayoutSidebar = (props: LayoutSidebarProps) => {
               marginLeft: '-3px',
             }}
             inheritViewBox
-          />
+          />}
           <LogoSvg fill={isDark ? 'white' : 'black'} />
         </div>
         <UpdateButton className="the-newbtn" />

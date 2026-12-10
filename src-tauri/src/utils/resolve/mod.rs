@@ -80,6 +80,7 @@ async fn resolve_setup() {
         init_core_manager().await;
     });
 
+    #[cfg(not(feature = "portable"))]
     init_silent_updater();
 
     let _ = futures::join!(

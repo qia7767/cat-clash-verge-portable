@@ -106,34 +106,42 @@ impl TrayState {
 
     #[allow(clippy::missing_const_for_fn)]
     fn default_icon(verge: &IVerge, kind: IconKind) -> (bool, Cow<'_, [u8]>) {
-        #[cfg(target_os = "macos")]
+        #[cfg(all(windows, feature = "portable"))]
         {
-            let is_mono = verge.tray_icon.as_deref().unwrap_or("monochrome") == "monochrome";
-            if is_mono {
-                return (
-                    false,
-                    match kind {
-                        IconKind::Common => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-mono.ico")),
-                        IconKind::SysProxy => {
-                            Cow::Borrowed(include_bytes!("../../../icons/tray-icon-sys-mono-new.ico"))
-                        }
-                        IconKind::Tun => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-tun-mono-new.ico")),
-                    },
-                );
-            }
+            let _ = (verge, kind);
+            return (false, Cow::Borrowed(include_bytes!("../../../icons/portable/icon.ico")));
         }
+        #[cfg(not(all(windows, feature = "portable")))]
+        {
+            #[cfg(target_os = "macos")]
+            {
+                let is_mono = verge.tray_icon.as_deref().unwrap_or("monochrome") == "monochrome";
+                if is_mono {
+                    return (
+                        false,
+                        match kind {
+                            IconKind::Common => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-mono.ico")),
+                            IconKind::SysProxy => {
+                                Cow::Borrowed(include_bytes!("../../../icons/tray-icon-sys-mono-new.ico"))
+                            }
+                            IconKind::Tun => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-tun-mono-new.ico")),
+                        },
+                    );
+                }
+            }
 
-        #[cfg(not(target_os = "macos"))]
-        let _ = verge;
+            #[cfg(not(target_os = "macos"))]
+            let _ = verge;
 
-        (
-            false,
-            match kind {
-                IconKind::Common => Cow::Borrowed(include_bytes!("../../../icons/tray-icon.ico")),
-                IconKind::SysProxy => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-sys.ico")),
-                IconKind::Tun => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-tun.ico")),
-            },
-        )
+            (
+                false,
+                match kind {
+                    IconKind::Common => Cow::Borrowed(include_bytes!("../../../icons/tray-icon.ico")),
+                    IconKind::SysProxy => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-sys.ico")),
+                    IconKind::Tun => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-tun.ico")),
+                },
+            )
+        }
     }
 }
 

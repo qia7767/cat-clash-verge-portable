@@ -26,9 +26,26 @@ pub static UPDATE_INTERVAL_MIGRATED: &str = ".update-interval-migrated";
 
 /// Uses the same platform data resolver as Tauri, including before its handle exists.
 pub fn app_home_dir() -> Result<PathBuf> {
+    #[cfg(windows)]
+    if let Some(dir) = portable_home_dir()? {
+        return Ok(dir);
+    }
     ::dirs::data_dir()
         .map(|root| root.join(APP_ID))
         .ok_or_else(|| anyhow::anyhow!("Failed to get the app home directory"))
+}
+
+#[cfg(windows)]
+pub fn portable_home_dir() -> Result<Option<PathBuf>> {
+    let exe = std::env::current_exe()?;
+    let root = exe
+        .parent()
+        .ok_or_else(|| anyhow::anyhow!("Executable directory is unavailable"))?;
+    let data = root.join("data");
+    #[cfg(feature = "portable")]
+    return Ok(Some(data));
+    #[cfg(not(feature = "portable"))]
+    Ok(data.join("PORTABLE").is_file().then_some(data))
 }
 
 pub fn preinit_app_data_dir() -> Result<PathBuf> {

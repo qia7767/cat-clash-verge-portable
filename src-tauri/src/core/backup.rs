@@ -271,7 +271,18 @@ fn parse_webdav_list(xml: &str) -> Result<Vec<ListEntity>, reqwest_dav::Error> {
 pub async fn create_backup() -> Result<(String, PathBuf), Error> {
     let now = chrono::Local::now().format("%Y-%m-%d_%H-%M-%S").to_string();
     let zip_file_name: String = format!("{OS}-backup-{now}.zip").into();
-    let zip_path = temp_dir().join(zip_file_name.as_str());
+    #[cfg(windows)]
+    let backup_temp = match crate::utils::dirs::portable_home_dir()? {
+        Some(home) => {
+            let dir = home.join("temp");
+            std::fs::create_dir_all(&dir)?;
+            dir
+        }
+        None => temp_dir(),
+    };
+    #[cfg(not(windows))]
+    let backup_temp = temp_dir();
+    let zip_path = backup_temp.join(zip_file_name.as_str());
 
     let value = zip_path.clone();
     let file = AsyncHandler::spawn_blocking(move || std::fs::File::create(&value)).await??;

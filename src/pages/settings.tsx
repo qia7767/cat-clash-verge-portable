@@ -75,14 +75,14 @@ const SettingPage = () => {
                   <Telegram fontSize="inherit" />
                 </IconButton>
 
-                <IconButton
+                {import.meta.env.VITE_PORTABLE !== '1' && <IconButton
                   size="medium"
                   color="inherit"
                   title={t('settings.page.actions.github')}
                   onClick={toGithubRepo}
                 >
                   <GitHub fontSize="inherit" />
-                </IconButton>
+                </IconButton>}
               </ButtonGroup>
             </Box>
           }

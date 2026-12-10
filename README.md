@@ -1,3 +1,7 @@
+> **Windows 便携预览版**：本仓库参考并改造自 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev)，并保留其 GPL-3.0 许可证和原项目的提交历史。此版本由个人维护，与原项目无官方关联。
+>
+> 程序配置和 WebView2 用户数据默认保存在可执行文件旁的 `data` 目录，请勿上传该目录。轻量版需要系统安装 WebView2 Runtime；完整版包含固定版本运行时。Windows 服务、TUN 和系统代理涉及系统级设置，服务还会使用 `C:\ProgramData\clash-verge-service`。预览版的多实例与服务隔离仍需验证，详见 [便携版开发记录](PORTABLE-DEVELOPMENT.md)。
+
 <h1 align="center">
   <img src="./src-tauri/icons/icon.png" alt="Clash" width="128" />
   <br>
