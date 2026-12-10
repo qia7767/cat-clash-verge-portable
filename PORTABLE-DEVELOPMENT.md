@@ -1,5 +1,11 @@
 # Windows 便携版开发记录
 
+## Git 与提交检查
+
+本分支不在安装依赖时自动启用上游 Husky 钩子，避免提交或推送时自动安装开发工具。已有检出如果先前启用了 Husky，还需要在该仓库运行 `git config --local core.hooksPath .git/hooks-disabled`，并创建 `.git/hooks-disabled` 目录。该设置只影响当前检出，不影响其他项目；可以按需手动运行 `Makefile.toml` 中的检查。
+
+在本机 PowerShell 执行 `. E:\gadgets\_tools\use-tools.ps1` 后，当前终端优先使用工具目录中的便携 Git、Rust 和 pnpm；Git 凭据仍由 Windows 凭据管理器管理。此脚本和该绝对路径是本机配置，不包含在发布包中。
+
 当前为开发中版本，`portable-test-build` 已实际运行；旧的 `portable-preview` 仍使用 `.config`。源码基于上游 dev 分支，不是稳定版。
 
 ## 设计
