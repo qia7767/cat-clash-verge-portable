@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RELEASE = ROOT / "target" / "release"
 OUTPUT = ROOT / "release-artifacts"
 WEBVIEW = Path(os.environ.get("PORTABLE_WEBVIEW2_DIR", r"E:\gadgets\_tools\portable\webview2-fixed-133.0.3065.92-x64\Microsoft.WebView2.FixedVersionRuntime.133.0.3065.92.x64"))
-EXCLUDED_COMPONENTS = {"data", ".config", ".git", "node_modules", "target", "build-logs", "release-artifacts"}
+EXCLUDED_COMPONENTS = {"data", ".config", ".git", "node_modules", "target", "build-logs", "release-artifacts", "__pycache__"}
 
 
 def add_tree(archive, directory, prefix):
@@ -36,12 +36,14 @@ def validate(path, forbidden):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lite", action="store_true", help="Build only the package that uses system WebView2")
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT, help="Directory for release archives")
     args = parser.parse_args()
-    OUTPUT.mkdir(exist_ok=True)
-    binary = OUTPUT / "clash-verge-portable-windows-x64-preview.zip"
-    source = OUTPUT / "clash-verge-portable-source-preview.zip"
+    output = args.output_dir.resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    binary = output / "cat-clash-0.1.0-windows-x64-fixed-webview2.zip"
+    source = output / "cat-clash-0.1.0-source.zip"
     if args.lite:
-        lite = OUTPUT / "clash-verge-portable-windows-x64-system-webview2-preview.zip"
+        lite = output / "cat-clash-0.1.0-windows-x64-system-webview2.zip"
         if lite.exists():
             raise RuntimeError("Output already exists; refusing to overwrite")
         for name in ("clash-verge.exe", "verge-mihomo.exe", "verge-mihomo-alpha.exe"):

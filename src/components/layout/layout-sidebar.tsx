@@ -126,12 +126,14 @@ export const LayoutSidebar = (props: LayoutSidebarProps) => {
         <div
           data-tauri-drag-region="true"
           style={{
-            height: '27px',
+            height: import.meta.env.VITE_PORTABLE === '1' ? '48px' : '27px',
             display: 'flex',
-            justifyContent: 'space-between',
+            width: import.meta.env.VITE_PORTABLE === '1' ? '100%' : undefined,
+            alignItems: 'center',
+            justifyContent: import.meta.env.VITE_PORTABLE === '1' ? 'center' : 'space-between',
           }}
         >
-          {import.meta.env.VITE_PORTABLE === '1' ? <Box component="img" src={portableCat} alt="Clash" sx={{ width: 36, height: 36, mt: '-3px', mr: '5px', ml: '-3px', objectFit: 'contain' }} /> : <SvgIcon
+          {import.meta.env.VITE_PORTABLE === '1' ? <Box component="img" src={portableCat} alt="Cat Clash" sx={{ width: 48, height: 48, maxWidth: '100%', objectFit: 'contain' }} /> : <SvgIcon
             component={isDark ? iconDark : iconLight}
             style={{
               height: '36px',
@@ -142,7 +144,7 @@ export const LayoutSidebar = (props: LayoutSidebarProps) => {
             }}
             inheritViewBox
           />}
-          <LogoSvg fill={isDark ? 'white' : 'black'} />
+          {import.meta.env.VITE_PORTABLE !== '1' && <LogoSvg fill={isDark ? 'white' : 'black'} />}
         </div>
         <UpdateButton className="the-newbtn" />
       </div>

@@ -355,7 +355,12 @@ impl Tray {
         let reassembled_version = *TOOLTIP_VERSION;
 
         let tooltip = format!(
-            "Clash Verge {}\n{}: {}\n{}: {}\n{}: {}",
+            "{} {}\n{}: {}\n{}: {}\n{}: {}",
+            if cfg!(feature = "portable") {
+                "Cat Clash"
+            } else {
+                "Clash Verge"
+            },
             reassembled_version,
             sys_proxy_text,
             switch_str(system_proxy),

@@ -1,4 +1,6 @@
 {
+  "version": "0.1.0",
+  "productName": "Cat Clash",
   "build": { "features": ["portable"], "beforeBuildCommand": "cross-env VITE_PORTABLE=1 pnpm run web:build" },
   "app": {
     "security": {
@@ -6,6 +8,9 @@
     }
   },
   "bundle": {
+    "publisher": "Cat Clash contributors",
+    "shortDescription": "Cat Clash Windows Portable",
+    "longDescription": "Cat Clash Windows Portable",
     "icon": ["icons/portable/32x32.png", "icons/portable/128x128.png", "icons/portable/128x128@2x.png", "icons/portable/icon.ico"],
     "windows": {
       "webviewInstallMode": {
