@@ -17,6 +17,7 @@ import { useServiceUninstaller } from '@/hooks/use-service-uninstaller'
 import { useSystemProxyState } from '@/hooks/use-system-proxy-state'
 import { useSystemState } from '@/hooks/use-system-state'
 import { useVerge } from '@/hooks/use-verge'
+import { getCoreStartupError } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
 import { requestService } from '@/services/service-request'
 
@@ -146,8 +147,25 @@ const ProxyControlSwitches = ({
 
   const { enable_tun_mode } = verge ?? {}
 
+  const blockedByOtherClient = async () => {
+    if (import.meta.env.VITE_PORTABLE !== '1') return false
+    const failure = await getCoreStartupError()
+    if (
+      failure?.kind !== 'startFailed' ||
+      !failure.detail.includes('proxy client ')
+    )
+      return false
+    showNotice.error(
+      'settings.feedback.errors.clash.startFailed',
+      failure.detail,
+      0,
+    )
+    return true
+  }
+
   // Enabling needs a running core; disabling only writes OS state and must stay available.
   const handleSystemProxyToggle = async (value: boolean) => {
+    if (await blockedByOtherClient()) return false
     if (value && !isLoading && runState.mode === 'NotRunning') {
       showNotice.error('settings.feedback.errors.sysproxy.coreNotReady')
       return false
@@ -156,6 +174,7 @@ const ProxyControlSwitches = ({
   }
 
   const handleTunToggle = async (value: boolean) => {
+    if (await blockedByOtherClient()) return false
     if (value && !isTunModeAvailable) {
       requestService({
         reason: 'tunNeedsService',

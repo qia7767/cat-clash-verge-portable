@@ -105,7 +105,7 @@ const Layout = () => {
     <ThemeProvider theme={theme}>
       {/* 左侧底部窗口控制按钮 */}
       <NoticeManager position={verge?.notice_position} />
-      <ServiceMigrationDialog />
+      {import.meta.env.VITE_PORTABLE !== '1' && <ServiceMigrationDialog />}
       <SysproxyPrivilegeDialog />
       <Paper
         square

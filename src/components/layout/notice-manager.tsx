@@ -6,6 +6,11 @@ import {
   Link,
   Box,
   Stack,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
   type SnackbarOrigin,
 } from '@mui/material'
 import React, { useCallback, useMemo, useSyncExternalStore } from 'react'
@@ -71,7 +76,7 @@ const resolveNoticeMessage = (
   const detail = i18n.params?.message
   const existingCore =
     typeof detail === 'string'
-      ? /process verge-mihomo(?:-alpha|-al)?(?:\.exe)? (?:\(PID (\d+)\) is still running|remains after IPC failure); refusing a second core\s*$/.exec(
+      ? /(?:process verge-mihomo(?:-alpha|-al)?(?:\.exe)? (?:\(PID (\d+)\) is still running|remains after IPC failure); refusing a second core|proxy client [^\r\n]+ \(PID (\d+)\) is already running)\s*$/.exec(
           detail,
         )
       : null
@@ -102,7 +107,9 @@ const resolveNoticeMessage = (
           </Box>
         )}
         {t('settings.feedback.errors.clashService.coreAlreadyRunning')}
-        {existingCore[1] && <Box sx={{ mt: 1 }}>PID {existingCore[1]}</Box>}
+        {(existingCore[1] || existingCore[2]) && (
+          <Box sx={{ mt: 1 }}>PID {existingCore[1] || existingCore[2]}</Box>
+        )}
         <Box component="details" sx={{ mt: 1 }}>
           <Box component="summary" sx={{ cursor: 'pointer' }}>
             {t('shared.feedback.errors.details')}
@@ -322,50 +329,69 @@ export const NoticeManager: React.FC<NoticeManagerProps> = ({ position }) => {
         maxWidth: '360px',
       }}
     >
-      {currentNotices.map((notice) => (
-        <Snackbar
-          key={notice.id}
-          open={true}
-          anchorOrigin={anchorOrigin}
-          sx={{
-            position: 'relative',
-            transform: 'none',
-            top: 'auto',
-            right: 'auto',
-            bottom: 'auto',
-            left: 'auto',
-            width: '100%',
-          }}
-        >
-          <Alert
-            severity={notice.type}
-            variant="filled"
-            sx={{ width: '100%' }}
-            onContextMenu={(event) => {
-              event.preventDefault()
-              event.stopPropagation()
-              void handleNoticeCopy(notice)
+      {currentNotices.map((notice) =>
+        import.meta.env.VITE_PORTABLE === '1' &&
+        typeof notice.i18n?.params?.message === 'string' &&
+        /proxy client [^\r\n]+ \(PID \d+\) is already running\s*$/.test(
+          notice.i18n.params.message,
+        ) ? (
+          <Dialog key={notice.id} open onClose={() => handleClose(notice.id)}>
+            <DialogTitle>检测到其他代理程序正在运行</DialogTitle>
+            <DialogContent>
+              {resolveNoticeMessage(notice, t)}
+              <Box sx={{ mt: 1 }}>
+                可继续浏览界面；关闭其他代理程序后，再启动内核和代理。
+              </Box>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => handleClose(notice.id)}>确定</Button>
+            </DialogActions>
+          </Dialog>
+        ) : (
+          <Snackbar
+            key={notice.id}
+            open={true}
+            anchorOrigin={anchorOrigin}
+            sx={{
+              position: 'relative',
+              transform: 'none',
+              top: 'auto',
+              right: 'auto',
+              bottom: 'auto',
+              left: 'auto',
+              width: '100%',
             }}
-            action={
-              <Stack
-                direction="row"
-                spacing={0.5}
-                sx={{ alignItems: 'center' }}
-              >
-                <IconButton
-                  size="small"
-                  color="inherit"
-                  onClick={() => handleClose(notice.id)}
-                >
-                  <CloseRounded fontSize="inherit" />
-                </IconButton>
-              </Stack>
-            }
           >
-            {resolveNoticeMessage(notice, t)}
-          </Alert>
-        </Snackbar>
-      ))}
+            <Alert
+              severity={notice.type}
+              variant="filled"
+              sx={{ width: '100%' }}
+              onContextMenu={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                void handleNoticeCopy(notice)
+              }}
+              action={
+                <Stack
+                  direction="row"
+                  spacing={0.5}
+                  sx={{ alignItems: 'center' }}
+                >
+                  <IconButton
+                    size="small"
+                    color="inherit"
+                    onClick={() => handleClose(notice.id)}
+                  >
+                    <CloseRounded fontSize="inherit" />
+                  </IconButton>
+                </Stack>
+              }
+            >
+              {resolveNoticeMessage(notice, t)}
+            </Alert>
+          </Snackbar>
+        ),
+      )}
     </Box>
   )
 }

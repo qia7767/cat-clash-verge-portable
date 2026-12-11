@@ -77,6 +77,10 @@ const handlers: Record<
               ? 'settings.feedback.errors.clash.serviceCoreStopped'
               : 'settings.feedback.errors.clash.startFailed',
             failure.detail,
+            ...(import.meta.env.VITE_PORTABLE === '1' &&
+            failure.detail.includes('proxy client ')
+              ? [0]
+              : []),
           )
         }
       })

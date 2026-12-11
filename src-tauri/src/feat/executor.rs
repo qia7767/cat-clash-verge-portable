@@ -109,6 +109,12 @@ async fn ensure_effect(
 }
 
 pub(super) async fn apply(config_write: &MutexGuard<'_, ()>, patch: Patch<'_>, effects: EffectPlan) -> Result<()> {
+    #[cfg(all(windows, feature = "portable"))]
+    if let Patch::Verge { patch, .. } = &patch
+        && (patch.enable_tun_mode.is_some() || patch.enable_system_proxy.is_some())
+    {
+        crate::core::manager::conflict::ensure_proxy_safe()?;
+    }
     let manager = CoreManager::global();
     let update = manager.claim_config_update(config_write)?;
     let clash = Config::clash().await;

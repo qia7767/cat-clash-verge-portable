@@ -306,13 +306,15 @@ pub fn run() -> std::process::ExitCode {
 
             if let tauri::WindowEvent::CloseRequested { api, .. } = api {
                 api.prevent_close();
-                #[cfg(all(windows, feature = "portable"))]
-                {
-                    AsyncHandler::spawn(|| async { crate::feat::quit().await });
-                    return;
-                }
-                #[cfg(not(all(windows, feature = "portable")))]
                 if let Some(window) = WindowManager::get_main_window() {
+                    #[cfg(all(windows, feature = "portable"))]
+                    if handle::Handle::app_handle()
+                        .tray_by_id(crate::core::tray::TRAY_ID)
+                        .is_none()
+                    {
+                        logging!(warn, Type::Window, "Tray unavailable; leaving the window open");
+                        return;
+                    }
                     let _ = window.hide();
                 }
             }

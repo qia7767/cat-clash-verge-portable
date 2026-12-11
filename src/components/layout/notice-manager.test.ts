@@ -31,6 +31,10 @@ it.each([
     'process verge-mihomo remains after IPC failure; refusing a second core',
   ],
   [
+    'startup',
+    'proxy client Clash for Windows.exe (PID 123) is already running',
+  ],
+  [
     'restart',
     'process verge-mihomo-alpha remains after IPC failure; refusing a second core',
   ],
