@@ -24,7 +24,6 @@ Cat Clash 是独立维护的 Windows x64 便携代理客户端，以小蓝猫为
 
 ## 当前限制
 
-- 这是预览版，服务模式、TUN、多个实例及系统代理的隔离仍需进一步验证。
 - 当前 Windows 服务仍沿用 Clash Verge Service，使用 `C:\ProgramData\clash-verge-service` 和系统服务管理；它尚不是与原项目完全隔离的独立服务。
 - 程序不会使用原项目的程序自动更新，GeoData 和订阅等用户主动使用的联网功能仍然存在。
 - 小蓝猫图标提取自 Clash for Windows，公开再分发授权尚待确认。
