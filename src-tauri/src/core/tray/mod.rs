@@ -61,6 +61,7 @@ struct TrayState {}
 enum IconKind {
     Common,
     SysProxy,
+    #[cfg(not(all(windows, feature = "portable")))]
     Tun,
 }
 
@@ -72,48 +73,65 @@ pub struct Tray {
 
 impl TrayState {
     async fn get_tray_icon(verge: &IVerge) -> (bool, Cow<'_, [u8]>) {
-        let tun_mode = verge.enable_tun_mode.unwrap_or(false) && crate::core::runstate::RUN_STATE.state().tun_capable();
-        let system_mode = verge.enable_system_proxy.unwrap_or(false);
-        let kind = if tun_mode {
-            IconKind::Tun
-        } else if system_mode {
-            IconKind::SysProxy
-        } else {
-            IconKind::Common
-        };
-        Self::load_icon(verge, kind).await
-    }
-
-    async fn load_icon(verge: &IVerge, kind: IconKind) -> (bool, Cow<'_, [u8]>) {
         #[cfg(all(windows, feature = "portable"))]
         {
+            let running = !matches!(
+                *crate::core::CoreManager::global().get_running_mode(),
+                crate::core::manager::RunningMode::NotRunning
+            );
+            let kind = if portable_proxy_icon_is_yellow(verge.enable_system_proxy.unwrap_or(false), running) {
+                IconKind::SysProxy
+            } else {
+                IconKind::Common
+            };
             return Self::default_icon(verge, kind);
         }
         #[cfg(not(all(windows, feature = "portable")))]
         {
-            let (custom_enabled, icon_name) = match kind {
-                IconKind::Common => (verge.common_tray_icon.unwrap_or(false), "common"),
-                IconKind::SysProxy => (verge.sysproxy_tray_icon.unwrap_or(false), "sysproxy"),
-                IconKind::Tun => (verge.tun_tray_icon.unwrap_or(false), "tun"),
+            let tun_mode =
+                verge.enable_tun_mode.unwrap_or(false) && crate::core::runstate::RUN_STATE.state().tun_capable();
+            let system_mode = verge.enable_system_proxy.unwrap_or(false);
+            let kind = if tun_mode {
+                IconKind::Tun
+            } else if system_mode {
+                IconKind::SysProxy
+            } else {
+                IconKind::Common
             };
-
-            if custom_enabled
-                && let Ok(Some(path)) = find_target_icons(icon_name)
-                && let Ok(data) = fs::read(path).await
-            {
-                return (true, Cow::Owned(data));
-            }
-
-            Self::default_icon(verge, kind)
+            Self::load_icon(verge, kind).await
         }
+    }
+
+    #[cfg(not(all(windows, feature = "portable")))]
+    async fn load_icon(verge: &IVerge, kind: IconKind) -> (bool, Cow<'_, [u8]>) {
+        let (custom_enabled, icon_name) = match kind {
+            IconKind::Common => (verge.common_tray_icon.unwrap_or(false), "common"),
+            IconKind::SysProxy => (verge.sysproxy_tray_icon.unwrap_or(false), "sysproxy"),
+            IconKind::Tun => (verge.tun_tray_icon.unwrap_or(false), "tun"),
+        };
+
+        if custom_enabled
+            && let Ok(Some(path)) = find_target_icons(icon_name)
+            && let Ok(data) = fs::read(path).await
+        {
+            return (true, Cow::Owned(data));
+        }
+
+        Self::default_icon(verge, kind)
     }
 
     #[allow(clippy::missing_const_for_fn)]
     fn default_icon(verge: &IVerge, kind: IconKind) -> (bool, Cow<'_, [u8]>) {
         #[cfg(all(windows, feature = "portable"))]
         {
-            let _ = (verge, kind);
-            return (false, Cow::Borrowed(include_bytes!("../../../icons/portable/icon.ico")));
+            let _ = verge;
+            return (
+                false,
+                Cow::Borrowed(match kind {
+                    IconKind::SysProxy => include_bytes!("../../../icons/portable/tray-yellow.ico").as_slice(),
+                    IconKind::Common => include_bytes!("../../../icons/portable/tray-blue.ico").as_slice(),
+                }),
+            );
         }
         #[cfg(not(all(windows, feature = "portable")))]
         {
@@ -146,6 +164,24 @@ impl TrayState {
                 },
             )
         }
+    }
+}
+
+#[cfg(all(windows, feature = "portable"))]
+const fn portable_proxy_icon_is_yellow(proxy_enabled: bool, core_running: bool) -> bool {
+    proxy_enabled && core_running
+}
+
+#[cfg(all(test, windows, feature = "portable"))]
+mod portable_icon_tests {
+    use super::portable_proxy_icon_is_yellow;
+
+    #[test]
+    fn yellow_requires_our_running_core_and_enabled_proxy() {
+        assert!(portable_proxy_icon_is_yellow(true, true));
+        assert!(!portable_proxy_icon_is_yellow(false, true));
+        assert!(!portable_proxy_icon_is_yellow(true, false));
+        assert!(!portable_proxy_icon_is_yellow(false, false));
     }
 }
 
