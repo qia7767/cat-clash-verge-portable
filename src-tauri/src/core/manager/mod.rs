@@ -1,5 +1,7 @@
 mod config;
 pub(crate) use config::ConfigUpdateGuard;
+#[cfg(all(windows, feature = "portable"))]
+pub(crate) mod conflict;
 mod lifecycle;
 mod state;
 

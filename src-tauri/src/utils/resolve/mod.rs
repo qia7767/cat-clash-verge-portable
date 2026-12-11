@@ -51,6 +51,14 @@ pub(crate) fn resolve_setup_async() {
 
 #[tracing::instrument(skip_all, level = "info")]
 async fn resolve_setup() {
+    #[cfg(all(windows, feature = "portable"))]
+    if let Err(error) = crate::core::manager::conflict::refresh() {
+        logging!(
+            warn,
+            Type::Setup,
+            "Existing proxy client detected; system proxy protected: {error:#}"
+        );
+    }
     logging!(info, Type::ClashVergeRev, "Version: {}", env!("CARGO_PKG_VERSION"));
 
     // Migrate before windows or timers can change the loaded config.

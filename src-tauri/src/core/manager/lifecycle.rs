@@ -632,6 +632,9 @@ impl CoreManager {
             return Ok(());
         }
 
+        #[cfg(all(windows, feature = "portable"))]
+        super::conflict::refresh()?;
+
         let startup = self.prepare_startup().await;
         tracing::Span::current().record("decision", tracing::field::debug(&startup));
         if matches!(startup, StartupDecision::Wait) {
