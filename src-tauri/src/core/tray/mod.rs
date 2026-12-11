@@ -3,18 +3,15 @@ use crate::core::lightweight;
 use crate::core::tray::menu_def::TrayAction;
 use crate::process::AsyncHandler;
 use crate::singleton;
+#[cfg(not(all(windows, feature = "portable")))]
+use crate::utils::dirs::find_target_icons;
 use crate::utils::window_manager::WindowManager;
-use crate::{
-    Type, cmd,
-    config::Config,
-    core::lightweight::is_in_lightweight_mode,
-    feat, logging,
-    utils::{dirs::find_target_icons, help},
-};
+use crate::{Type, cmd, config::Config, core::lightweight::is_in_lightweight_mode, feat, logging, utils::help};
 use clash_verge_limiter::{Limiter, SystemClock, SystemLimiter};
 use clash_verge_logging::logging_error;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri_plugin_mihomo::models::Proxies;
+#[cfg(not(all(windows, feature = "portable")))]
 use tokio::fs;
 
 use super::handle;
@@ -88,20 +85,27 @@ impl TrayState {
     }
 
     async fn load_icon(verge: &IVerge, kind: IconKind) -> (bool, Cow<'_, [u8]>) {
-        let (custom_enabled, icon_name) = match kind {
-            IconKind::Common => (verge.common_tray_icon.unwrap_or(false), "common"),
-            IconKind::SysProxy => (verge.sysproxy_tray_icon.unwrap_or(false), "sysproxy"),
-            IconKind::Tun => (verge.tun_tray_icon.unwrap_or(false), "tun"),
-        };
-
-        if custom_enabled
-            && let Ok(Some(path)) = find_target_icons(icon_name)
-            && let Ok(data) = fs::read(path).await
+        #[cfg(all(windows, feature = "portable"))]
         {
-            return (true, Cow::Owned(data));
+            return Self::default_icon(verge, kind);
         }
+        #[cfg(not(all(windows, feature = "portable")))]
+        {
+            let (custom_enabled, icon_name) = match kind {
+                IconKind::Common => (verge.common_tray_icon.unwrap_or(false), "common"),
+                IconKind::SysProxy => (verge.sysproxy_tray_icon.unwrap_or(false), "sysproxy"),
+                IconKind::Tun => (verge.tun_tray_icon.unwrap_or(false), "tun"),
+            };
 
-        Self::default_icon(verge, kind)
+            if custom_enabled
+                && let Ok(Some(path)) = find_target_icons(icon_name)
+                && let Ok(data) = fs::read(path).await
+            {
+                return (true, Cow::Owned(data));
+            }
+
+            Self::default_icon(verge, kind)
+        }
     }
 
     #[allow(clippy::missing_const_for_fn)]
