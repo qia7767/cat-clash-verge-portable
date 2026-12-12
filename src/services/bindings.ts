@@ -46,7 +46,8 @@ export const commands = {
   entryLightweightMode: () => __TAURI_INVOKE<null>('entry_lightweight_mode'),
   installService: () =>
     __TAURI_INVOKE<ServiceInstallOutcome>('install_service'),
-  uninstallService: () => __TAURI_INVOKE<null>('uninstall_service'),
+  uninstallService: (purgeServiceData: boolean) =>
+    __TAURI_INVOKE<null>('uninstall_service', { purgeServiceData }),
   reinstallService: () =>
     __TAURI_INVOKE<ServiceInstallOutcome>('reinstall_service'),
   repairService: () => __TAURI_INVOKE<ServiceInstallOutcome>('repair_service'),

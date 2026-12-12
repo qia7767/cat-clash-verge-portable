@@ -1,11 +1,5 @@
 {
   "page": {
-    "actions": {
-      "manual": "Manual",
-      "telegram": "Saluran Telegram",
-      "github": "Repositori Github"
-    },
-    "actionsGroupLabel": "Tautan pengaturan",
     "title": "Pengaturan"
   },
   "sections": {

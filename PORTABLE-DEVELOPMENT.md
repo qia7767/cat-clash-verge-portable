@@ -1,31 +1,41 @@
-# Windows 便携版开发记录
+# Cat Clash 便携版开发说明
 
-## Git 与提交检查
+Cat Clash 基于 Clash Verge Rev，Windows 与 Linux 使用同一套源码。构建前需要 Node.js、pnpm、Rust、平台构建工具及项目的内核和服务辅助程序；这些依赖与编译产物不应提交到仓库。
 
-本分支不在安装依赖时自动启用上游 Husky 钩子，避免提交或推送时自动安装开发工具。已有检出如果先前启用了 Husky，还需要在该仓库运行 `git config --local core.hooksPath .git/hooks-disabled`，并创建 `.git/hooks-disabled` 目录。该设置只影响当前检出，不影响其他项目；可以按需手动运行 `Makefile.toml` 中的检查。
+## Windows x64
 
-在本机 PowerShell 执行 `. E:\gadgets\_tools\use-tools.ps1` 后，当前终端优先使用工具目录中的便携 Git、Rust 和 pnpm；Git 凭据仍由 Windows 凭据管理器管理。此脚本和该绝对路径是本机配置，不包含在发布包中。
+安装项目依赖和构建前置资源后，从项目根目录执行：
 
-当前为开发中版本，`portable-test-build` 已实际运行；旧的 `portable-preview` 仍使用 `.config`。源码基于上游 dev 分支，不是稳定版。
+```powershell
+pnpm install --frozen-lockfile
+pnpm prebuild x86_64-pc-windows-msvc
+pnpm exec tauri build --no-bundle --config src-tauri/tauri.portable.conf.json
+```
 
-## 设计
+配置中的 `beforeBuildCommand` 会设置 `VITE_PORTABLE=1` 并构建前端。若跳过前端构建，必须先以该标志重新生成 `dist`；否则可能把上游界面编入程序。轻量包使用系统 WebView2 Runtime；带固定运行时的包需包含完整、可重新分发的固定版运行时。
 
-- 便携特性编译出的 Windows 程序固定使用程序所在目录的 `data`，不依赖标记文件；不带该编译特性的旧预览行为不同。
-- 主窗口的 WebView2 用户数据使用 `data/webview2`，临时备份使用 `data/temp`。
-- 便携模式暂不启用窗口状态插件，因此暂不记住窗口位置和大小；该插件会创建用户配置目录。
-- 程序启动时优先使用旁边的 `webview2` 固定版运行时；没有该运行时时使用系统 WebView2。分发时必须复制完整运行时，不能使用本机目录联接。
-- 便携模式阻止通过上游安装器进行程序更新，也不使用上游的开机启动设置，以免修改已有安装的计划任务。
-- 便携模式跳过启动时的 Windows URL 协议注册。
-- 便携模式关闭主窗口会触发退出；退出时尝试停止本实例的内核，服务内核停止前尽力保存日志至 `data/logs/service/service_latest.log`，日志抓取最多等待两秒。
-- 不会按文件名清理其他进程。外部程序独立启动的内核必须由其启动者管理；上游全局锁仍会阻止同时启动多个 Verge 内核。
+## Linux x86-64
 
-## 尚待完成和验证
+在 Ubuntu 22.04 等兼容构建环境准备 Rust、Node.js、pnpm、GTK、WebKitGTK 4.1 等 Tauri 依赖与内核资源，然后执行：
 
-- Windows 服务、TUN、系统代理、单实例和其他系统级功能的隔离与行为。
-- 服务模式使用 ProgramData 下的受保护目录，尚不满足所有运行数据放入 `data` 的要求；曾出现安装服务后无法上网的问题，原因尚未确认。
-- Windows 上游退出清理会直接关闭系统代理，尚未核实是否属于本实例；并行运行其他代理客户端时可能清除其设置。
-- 所有 Tauri 插件产生的数据是否都写入便携目录，以及目录迁移至其他账户或机器后的行为。
-- 已观察测试版核心与 WebView 数据目录、主题配置写入及本地备份；正常退出全程写入、无系统 WebView2 环境和 TUN 网络行为仍需验证。
-- 建立可重复的便携包构建流程与用户使用说明。
+```sh
+pnpm install --frozen-lockfile
+pnpm exec tauri build --bundles appimage \
+  --config src-tauri/tauri.linux.conf.json \
+  --config src-tauri/tauri.linux-portable.conf.json \
+  --config '{"bundle":{"createUpdaterArtifacts":false}}'
+```
 
-使用现有工具可在 PowerShell 中运行 `. E:\gadgets\_tools\use-tools.ps1`。预构建资源使用 `pnpm prebuild x86_64-pc-windows-msvc`；本次通过 127.0.0.1:7890 代理访问网络。不要将开发目录当作已完成的便携发行包。
+将生成的 AppImage 解包为便携目录中的 `runtime/`，把 `scripts/portable-linux-launcher.sh` 复制到同一目录并命名为 `cat-clash`，赋予执行权限。运行该启动脚本，不能直接运行 `runtime/` 内部程序。Ubuntu 22.04 构建以 glibc 2.35 为基线，兼容性仍取决于目标机器的基础系统和图形库。
+
+## 数据与系统集成
+
+Windows 程序和 Linux 启动脚本把配置、订阅和日志放在程序旁的 `data/`；发布包和源码归档不得包含用户的 `data/`。Linux 路径过长时会在当前用户的 `XDG_RUNTIME_DIR` 创建指向数据目录的临时短链接。
+
+系统代理、开机自启和 TUN 服务属于系统集成。Windows 服务仍与 Clash Verge 共用，完全卸载需要 UAC，且不会删除可能共用的 Wintun 驱动。Linux 完全卸载仅支持 systemd，通过一次管理员认证执行。若存在其他用户数据、路径异常等情况，清理会拒绝或保留相关文件。
+
+## Git 与验证
+
+不要提交个人订阅、日志、`data/`、`temp/`、构建目录或打包产物。当前项目不需要自动安装上游 Husky 钩子；已有检出可按本地环境配置 `core.hooksPath`，但这不应影响其他项目。
+
+提交前至少运行与修改相关的前端类型检查、平台构建和必要的功能验证。Windows 服务及 TUN 已在本机测试；Ubuntu 22.04 和 Arch 的 TUN 服务安装、转发与完全卸载曾进行实际测试，但不能据此保证所有系统、发行版或其他代理软件组合均可用。

@@ -451,7 +451,7 @@ impl CoreManager {
     }
 
     #[tracing::instrument(skip_all, level = "info", fields(readiness_generation = tracing::field::Empty))]
-    pub async fn uninstall_service_and_start_sidecar(&self) -> Result<()> {
+    pub async fn uninstall_service_and_start_sidecar(&self, purge_service_data: bool) -> Result<()> {
         if !self.try_start_config_update() {
             anyhow::bail!("configuration update is already running");
         }
@@ -464,8 +464,16 @@ impl CoreManager {
 
         self.controlled_stop_core_inner().await?;
 
+        let cleanup_warning = std::sync::Mutex::<Option<std::string::String>>::new(None);
         let result = run_uninstall_transition(
             || async {
+                #[cfg(any(windows, target_os = "linux"))]
+                if purge_service_data {
+                    let warning = SERVICE_MANAGER.handle_complete_uninstall().await?;
+                    *cleanup_warning.lock().expect("cleanup warning lock") = warning;
+                    return Ok(());
+                }
+                let _ = purge_service_data;
                 SERVICE_MANAGER
                     .handle_service_status(ServiceStatus::UninstallRequired)
                     .await
@@ -501,6 +509,9 @@ impl CoreManager {
                     .context("failed to clear the proxy before rolling back"));
             }
             return Err(error);
+        }
+        if let Some(warning) = cleanup_warning.into_inner().expect("cleanup warning lock") {
+            anyhow::bail!("Service was uninstalled and Sidecar restarted, but service data cleanup failed: {warning}");
         }
         Ok(())
     }

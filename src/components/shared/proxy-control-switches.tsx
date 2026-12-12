@@ -5,7 +5,18 @@ import {
   SettingsRounded,
   WarningRounded,
 } from '@mui/icons-material'
-import { Box, Typography, alpha, useTheme } from '@mui/material'
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Typography,
+  alpha,
+  useTheme,
+} from '@mui/material'
 import { useLockFn } from 'ahooks'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,6 +31,7 @@ import { useVerge } from '@/hooks/use-verge'
 import { getCoreStartupError } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
 import { requestService } from '@/services/service-request'
+import getSystem from '@/utils/get-system'
 
 interface ProxySwitchProps {
   label?: string
@@ -140,10 +152,14 @@ const ProxyControlSwitches = ({
     useSystemProxyState()
   const { runState, isTunModeAvailable, isLoading } = useSystemState()
   // Offer to uninstall only a service that is actually there and working.
-  const isServiceInstallReady = runState.serviceUsable
+  const isServiceInstallReady =
+    runState.serviceUsable ||
+    runState.service === 'unavailable' ||
+    runState.service === 'versionMismatch'
 
   const sysproxyRef = useRef<DialogRef>(null)
   const tunRef = useRef<DialogRef>(null)
+  const [uninstallDialogOpen, setUninstallDialogOpen] = useState(false)
 
   const { enable_tun_mode } = verge ?? {}
 
@@ -186,9 +202,10 @@ const ProxyControlSwitches = ({
     await patchVerge({ enable_tun_mode: value })
   }
 
-  const onUninstallService = useLockFn(async () => {
+  const onUninstallService = useLockFn(async (purgeServiceData = false) => {
+    setUninstallDialogOpen(false)
     try {
-      await uninstallServiceAndStartSidecar()
+      await uninstallServiceAndStartSidecar(purgeServiceData)
     } catch (err) {
       showNotice.error(err)
     }
@@ -240,7 +257,11 @@ const ProxyControlSwitches = ({
                   icon={DeleteForeverRounded}
                   color="secondary"
                   data-setting-target="service-uninstall"
-                  onClick={onUninstallService}
+                  onClick={() => {
+                    if (getSystem() === 'linux' || getSystem() === 'windows')
+                      setUninstallDialogOpen(true)
+                    else void onUninstallService(false)
+                  }}
                   sx={{ ml: 1 }}
                 />
               )}
@@ -249,6 +270,34 @@ const ProxyControlSwitches = ({
         />
       )}
 
+      <Dialog
+        open={uninstallDialogOpen}
+        onClose={() => setUninstallDialogOpen(false)}
+      >
+        <DialogTitle>
+          {t('settings.sections.proxyControl.actions.uninstallService')}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {t(
+              getSystem() === 'windows'
+                ? 'settings.sections.proxyControl.messages.uninstallChoicesWindows'
+                : 'settings.sections.proxyControl.messages.uninstallChoices',
+            )}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setUninstallDialogOpen(false)}>
+            {t('shared.actions.cancel')}
+          </Button>
+          <Button onClick={() => void onUninstallService(false)}>
+            {t('settings.sections.proxyControl.actions.uninstallKeepData')}
+          </Button>
+          <Button color="error" onClick={() => void onUninstallService(true)}>
+            {t('settings.sections.proxyControl.actions.uninstallPurgeData')}
+          </Button>
+        </DialogActions>
+      </Dialog>
       {isSystemProxyMode && <SysproxyViewer ref={sysproxyRef} />}
       {isTunMode && <TunViewer ref={tunRef} />}
     </Box>

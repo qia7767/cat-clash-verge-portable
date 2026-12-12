@@ -9,31 +9,34 @@ import { useSystemState } from './use-system-state'
 export const useServiceUninstaller = () => {
   const { mutateSystemState } = useSystemState()
 
-  const uninstallServiceAndStartSidecar = useCallback(async () => {
-    let uninstallError: unknown
-    showNotice.info('settings.statuses.clashService.uninstalling')
-    try {
-      const result = await mutate(() => uninstallService(), {
-        id: 'uninstall-service',
-        errorNotice: false,
-      })
-      if (result.ok) {
-        showNotice.success(
-          'settings.feedback.notifications.clashService.uninstallSuccess',
-        )
+  const uninstallServiceAndStartSidecar = useCallback(
+    async (purgeServiceData = false) => {
+      let uninstallError: unknown
+      showNotice.info('settings.statuses.clashService.uninstalling')
+      try {
+        const result = await mutate(() => uninstallService(purgeServiceData), {
+          id: 'uninstall-service',
+          errorNotice: false,
+        })
+        if (result.ok) {
+          showNotice.success(
+            'settings.feedback.notifications.clashService.uninstallSuccess',
+          )
+        }
+      } catch (error) {
+        uninstallError = error
       }
-    } catch (error) {
-      uninstallError = error
-    }
 
-    try {
-      await mutateSystemState()
-    } catch (error) {
-      if (!uninstallError) throw error
-    }
+      try {
+        await mutateSystemState()
+      } catch (error) {
+        if (!uninstallError) throw error
+      }
 
-    if (uninstallError) throw uninstallError
-  }, [mutateSystemState])
+      if (uninstallError) throw uninstallError
+    },
+    [mutateSystemState],
+  )
 
   return { uninstallServiceAndStartSidecar }
 }

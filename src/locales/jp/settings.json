@@ -1,11 +1,5 @@
 {
   "page": {
-    "actions": {
-      "manual": "マニュアル",
-      "telegram": "Telegramチャンネル",
-      "github": "GitHubリポジトリ"
-    },
-    "actionsGroupLabel": "設定リンク",
     "title": "設定"
   },
   "sections": {

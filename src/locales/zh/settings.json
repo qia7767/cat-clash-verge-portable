@@ -1,11 +1,5 @@
 {
   "page": {
-    "actions": {
-      "manual": "使用手册",
-      "telegram": "Telegram 频道",
-      "github": "GitHub 项目地址"
-    },
-    "actionsGroupLabel": "设置相关链接",
     "title": "设置"
   },
   "sections": {
@@ -38,6 +32,8 @@
       "actions": {
         "installService": "安装服务",
         "uninstallService": "卸载服务",
+        "uninstallKeepData": "卸载并保留数据",
+        "uninstallPurgeData": "完全卸载服务",
         "switchToServiceMode": "切换到服务模式"
       },
       "fields": {
@@ -45,6 +41,8 @@
         "tunMode": "虚拟网卡模式"
       },
       "messages": {
+        "uninstallChoices": "完全卸载会删除此电脑上的服务运行配置、缓存和日志，不会删除程序旁的 data。其他用户的数据存在时会拒绝清理。需要一次管理员授权；目前仅支持 systemd。",
+        "uninstallChoicesWindows": "完全卸载会删除 Windows 服务数据及日志，不删除程序旁的 data；如果发现其他用户数据、异常链接或待清理的防火墙记录，会保留数据并提示。需要一次管理员授权。",
         "installedCheckProxy": "服务已安装，内核已通过服务运行。请检查系统代理开关，若刚才的改动未生效请重新操作一次。",
         "installedCoreNotOnService": "服务已安装，但内核未通过服务运行。请检查内核状态后重试。",
         "installedProxyRestored": "服务已安装，内核已通过服务运行，刚才的系统代理改动已重新应用。"

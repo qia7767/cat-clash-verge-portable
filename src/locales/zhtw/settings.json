@@ -1,11 +1,5 @@
 {
   "page": {
-    "actions": {
-      "manual": "使用手冊",
-      "telegram": "Telegram 頻道",
-      "github": "GitHub 專案位址"
-    },
-    "actionsGroupLabel": "設定相關連結",
     "title": "設定"
   },
   "sections": {

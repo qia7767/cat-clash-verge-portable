@@ -1,11 +1,5 @@
 {
   "page": {
-    "actions": {
-      "manual": "Manual",
-      "telegram": "Telegram Channel",
-      "github": "Github Repo"
-    },
-    "actionsGroupLabel": "Settings links",
     "title": "Settings"
   },
   "sections": {
@@ -38,6 +32,8 @@
       "actions": {
         "installService": "Install Service",
         "uninstallService": "Uninstall Service",
+        "uninstallKeepData": "Uninstall and keep data",
+        "uninstallPurgeData": "Completely uninstall",
         "switchToServiceMode": "Switch to service mode"
       },
       "fields": {
@@ -45,6 +41,8 @@
         "tunMode": "Tun Mode"
       },
       "messages": {
+        "uninstallChoices": "Complete uninstall removes the service runtime configuration, cache and logs, but keeps the data directory beside the app. Cleanup is refused if other users have service data. One administrator authorization is required; currently only systemd is supported.",
+        "uninstallChoicesWindows": "Complete uninstall removes Windows service data and logs but keeps data beside the app. Data is retained if other users, unsafe links or pending firewall records are detected. One administrator authorization is required.",
         "installedCheckProxy": "The service is installed and the core is running through it. Check the system proxy switch and make your change again if it did not take.",
         "installedCoreNotOnService": "The service is installed, but the core is not running through it. Check the core and try again.",
         "installedProxyRestored": "The service is installed, the core is running through it, and your system proxy change has been applied."

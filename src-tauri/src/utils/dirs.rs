@@ -201,7 +201,7 @@ pub fn sidecar_ipc_path() -> Result<PathBuf> {
     )
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
 pub fn sidecar_ipc_path() -> Result<PathBuf> {
     Ok(sidecar_ipc_path_for(
         &preinit_app_data_dir()?,
@@ -210,8 +210,43 @@ pub fn sidecar_ipc_path() -> Result<PathBuf> {
 }
 
 #[cfg(target_os = "linux")]
-fn sidecar_ipc_path_for(app_root: &std::path::Path, _identity: &clash_verge_service_ipc::OwnerIdentity) -> PathBuf {
-    app_root.join("verge-mihomo.sock")
+pub fn sidecar_ipc_path() -> Result<PathBuf> {
+    linux_sidecar_ipc_path(&preinit_app_data_dir()?)
+}
+
+#[cfg(target_os = "linux")]
+fn linux_sidecar_ipc_path(app_root: &std::path::Path) -> Result<PathBuf> {
+    use std::os::unix::{ffi::OsStrExt as _, fs::{MetadataExt as _, symlink}};
+    use sha2::{Digest as _, Sha256};
+
+    let direct = app_root.join("verge-mihomo.sock");
+    if direct.as_os_str().as_bytes().len() < 108 {
+        return Ok(direct);
+    }
+    let runtime = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")
+        .ok_or_else(|| anyhow::anyhow!("Portable path is too long for a Unix socket and XDG_RUNTIME_DIR is unavailable"))?);
+    let info = fs::symlink_metadata(&runtime)?;
+    if !info.file_type().is_dir() || info.uid() != unsafe { libc::geteuid() } || info.mode() & 0o077 != 0 {
+        anyhow::bail!("XDG_RUNTIME_DIR must be a private directory owned by the current user");
+    }
+    let target = fs::canonicalize(app_root)?;
+    let digest = Sha256::digest(target.as_os_str().as_bytes());
+    let key: String = digest[..16].iter().map(|b| format!("{b:02x}")).collect();
+    let alias = runtime.join(format!("cat-clash-{key}"));
+    match symlink(&target, &alias) {
+        Ok(()) => (),
+        Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {
+            if !fs::symlink_metadata(&alias)?.file_type().is_symlink() || fs::read_link(&alias)? != target {
+                anyhow::bail!("The private socket alias is already in use by another path");
+            }
+        }
+        Err(err) => return Err(err.into()),
+    }
+    let path = alias.join("verge-mihomo.sock");
+    if path.as_os_str().as_bytes().len() >= 108 {
+        anyhow::bail!("XDG_RUNTIME_DIR is too long for a Unix socket");
+    }
+    Ok(path)
 }
 
 #[cfg(target_os = "macos")]
@@ -269,21 +304,15 @@ fn sidecar_pipe_name(identity: &clash_verge_service_ipc::OwnerIdentity, is_dev: 
 
 #[cfg(all(test, target_os = "linux"))]
 mod ipc_tests {
-    use super::sidecar_ipc_path_for;
-    use clash_verge_service_ipc::OwnerIdentity;
+    use super::linux_sidecar_ipc_path;
     use std::path::Path;
 
     #[test]
     fn sidecar_ipc_stays_in_the_app_root() {
-        let identity = OwnerIdentity::Unix { uid: 501, gid: 20 };
         let app_root = Path::new("/home/test/.local/share/io.github.clash-verge-rev.clash-verge-rev");
-        let path = sidecar_ipc_path_for(app_root, &identity);
+        let path = linux_sidecar_ipc_path(app_root).unwrap();
 
         assert_eq!(path, app_root.join("verge-mihomo.sock"));
-        assert_ne!(
-            path.to_string_lossy(),
-            clash_verge_service_ipc::mihomo_ipc_path(&identity)
-        );
     }
 }
 

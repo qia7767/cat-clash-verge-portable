@@ -1,11 +1,5 @@
 {
   "page": {
-    "actions": {
-      "manual": "Kılavuz",
-      "telegram": "Telegram Kanalı",
-      "github": "GitHub Deposu"
-    },
-    "actionsGroupLabel": "Ayar bağlantıları",
     "title": "Ayarlar"
   },
   "sections": {

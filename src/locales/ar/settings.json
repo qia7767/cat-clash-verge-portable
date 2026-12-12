@@ -1,11 +1,5 @@
 {
   "page": {
-    "actions": {
-      "manual": "دليل",
-      "telegram": "قناة تيليجرام",
-      "github": "مستودع Github"
-    },
-    "actionsGroupLabel": "روابط الإعدادات",
     "title": "الإعدادات"
   },
   "sections": {

@@ -1,11 +1,5 @@
 {
   "page": {
-    "actions": {
-      "manual": "راهنما",
-      "telegram": "کانال تلگرام",
-      "github": "مخزن GitHub"
-    },
-    "actionsGroupLabel": "پیوندهای تنظیمات",
     "title": "تنظیمات"
   },
   "sections": {

@@ -1,11 +1,5 @@
 {
   "page": {
-    "actions": {
-      "manual": "Документация",
-      "telegram": "Telegram каналы",
-      "github": "GitHub репозиториясе"
-    },
-    "actionsGroupLabel": "Көйләү сылтамалары",
     "title": "Көйләүләр"
   },
   "sections": {

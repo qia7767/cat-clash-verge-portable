@@ -460,8 +460,8 @@ export const installService = async () => {
   return commands.installService()
 }
 
-export const uninstallService = async () => {
-  return commands.uninstallService()
+export const uninstallService = async (purgeServiceData: boolean) => {
+  return commands.uninstallService(purgeServiceData)
 }
 
 export const reinstallService = async () => {

@@ -88,11 +88,18 @@ pub async fn install_service() -> CmdResult<ServiceInstallOutcome> {
 
 #[tauri::command]
 #[specta::specta]
-pub async fn uninstall_service() -> CmdResult {
+pub async fn uninstall_service(purge_service_data: bool) -> CmdResult {
+    #[cfg(not(any(windows, target_os = "linux")))]
+    if purge_service_data {
+        return Err(super::CommandFailure::plain(
+            "Complete service cleanup is only available on Windows and Linux",
+        ));
+    }
     CoreManager::global()
-        .uninstall_service_and_start_sidecar()
+        .uninstall_service_and_start_sidecar(purge_service_data)
         .await
-        .map_err(|error| proxy_aware_coded_error(&error, "SERVICE_UNINSTALL_FAILED"))
+        .map_err(|error| proxy_aware_coded_error(&error, "SERVICE_UNINSTALL_FAILED"))?;
+    Ok(())
 }
 
 #[tauri::command]

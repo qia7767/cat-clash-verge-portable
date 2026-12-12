@@ -25,6 +25,7 @@ portable-cat-preview/
 portable-cat-sized-preview/
 build-logs/
 release-artifacts/
+/temp/
 
 # Portable user data and local Python cache must never be published.
 data/

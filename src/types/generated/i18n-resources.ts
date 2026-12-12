@@ -227,7 +227,6 @@ export interface TranslationResources {
         title: string
         tooltips: {
           lightweightMode: string
-          manual: string
           settings: string
         }
       }
@@ -1283,12 +1282,6 @@ export interface TranslationResources {
         }
       }
       page: {
-        actions: {
-          github: string
-          manual: string
-          telegram: string
-        }
-        actionsGroupLabel: string
         title: string
       }
       search: {
@@ -1406,6 +1399,8 @@ export interface TranslationResources {
           actions: {
             installService: string
             switchToServiceMode: string
+            uninstallKeepData: string
+            uninstallPurgeData: string
             uninstallService: string
           }
           fields: {
@@ -1416,6 +1411,8 @@ export interface TranslationResources {
             installedCheckProxy: string
             installedCoreNotOnService: string
             installedProxyRestored: string
+            uninstallChoices: string
+            uninstallChoicesWindows: string
           }
           tooltips: {
             systemProxy: string

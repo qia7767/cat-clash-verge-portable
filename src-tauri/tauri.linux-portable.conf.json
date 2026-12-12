@@ -1,0 +1,16 @@
+{
+  "version": "0.1.0",
+  "productName": "Cat Clash",
+  "build": {
+    "features": ["portable"],
+    "beforeBuildCommand": "cross-env VITE_PORTABLE=1 pnpm run web:build"
+  },
+  "bundle": {
+    "publisher": "Cat Clash contributors",
+    "icon": [
+      "icons/portable/32x32.png",
+      "icons/portable/128x128.png",
+      "icons/portable/128x128@2x.png"
+    ]
+  }
+}

@@ -1,11 +1,5 @@
 {
   "page": {
-    "actions": {
-      "manual": "Документация",
-      "telegram": "Telegram-канал",
-      "github": "GitHub репозиторий"
-    },
-    "actionsGroupLabel": "Ссылки настроек",
     "title": "Настройки"
   },
   "sections": {

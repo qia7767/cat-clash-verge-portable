@@ -427,6 +427,125 @@ pub(super) fn run_maybe_elevated(program: &Path, hide_window: bool) -> Result<st
     Ok(status)
 }
 
+#[cfg(target_os = "linux")]
+async fn complete_service_uninstall() -> Result<Option<String>> {
+    let uid = unsafe { libc::geteuid() };
+    let uninstaller = tauri::utils::platform::current_exe()?.with_file_name("clash-verge-service-uninstall");
+    let output = tokio::task::spawn_blocking(move || {
+        let mut command = StdCommand::new(crate::utils::help::linux_elevator());
+        command
+            .arg("/usr/bin/sh")
+            .arg("-c")
+            .arg(include_str!("linux_service_purge.sh"))
+            .arg("cat-clash-complete-uninstall")
+            .arg(uid.to_string())
+            .arg(uninstaller);
+        command.output()
+    })
+    .await
+    .context("complete service uninstall task failed")??;
+    let marker = "CAT_CLASH_SERVICE_UNINSTALLED";
+    let uninstalled = String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .any(|line| line.trim() == marker);
+    if output.status.success() && uninstalled {
+        return Ok(None);
+    }
+    let detail = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    let detail = if detail.is_empty() {
+        format!("administrator operation exited with {}", output.status)
+    } else {
+        detail
+    };
+    if uninstalled {
+        Ok(Some(detail.into()))
+    } else {
+        bail!("Complete service uninstall failed before the service was removed: {detail}")
+    }
+}
+
+#[cfg(windows)]
+async fn complete_service_uninstall() -> Result<Option<String>> {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use sha2::{Digest as _, Sha256};
+    use std::io::Write as _;
+    use std::os::windows::ffi::{OsStrExt as _, OsStringExt as _};
+    use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
+
+    struct TemporaryScript(PathBuf);
+    impl Drop for TemporaryScript {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.0);
+        }
+    }
+
+    let identity = crate::core::owner_identity::current_owner_identity()?;
+    let owner_key = clash_verge_service_ipc::owner_key(&identity);
+    let uninstaller =
+        uninstaller_tool_path(|| Ok(dirs::service_path()?.with_file_name("clash-verge-service-uninstall.exe")))?;
+    let uninstaller_text = uninstaller.to_str().context("uninstaller path is not Unicode")?;
+    let encoded_path = STANDARD.encode(uninstaller_text.as_bytes());
+    let script = include_str!("windows_service_purge.ps1")
+        .replace("__CAT_OWNER_KEY__", &owner_key)
+        .replace("__CAT_UNINSTALLER_BASE64__", &encoded_path);
+    let mut nonce = [0u8; 16];
+    getrandom::fill(&mut nonce).context("cannot generate temporary script name")?;
+    let nonce: std::string::String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+    let temp = TemporaryScript(std::env::temp_dir().join(format!("cat-clash-uninstall-{nonce}.ps1")));
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temp.0)
+        .context("cannot create temporary uninstall script")?;
+    file.write_all(script.as_bytes())?;
+    file.sync_all()?;
+    drop(file);
+    let digest: std::string::String = Sha256::digest(script.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    let path_bytes: Vec<u8> = temp.0.as_os_str().encode_wide().flat_map(u16::to_le_bytes).collect();
+    let encoded_temp_path = STANDARD.encode(path_bytes);
+    // Hash and execute the same in-memory bytes, so replacing the temporary file cannot elevate different code.
+    let bootstrap = format!(
+        "$p=[Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{encoded_temp_path}'));$b=[IO.File]::ReadAllBytes($p);$s=[Security.Cryptography.SHA256]::Create();if(([BitConverter]::ToString($s.ComputeHash($b)).Replace('-','').ToLowerInvariant()) -ne '{digest}'){{exit 10}};& ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString($b)))"
+    );
+    if bootstrap.encode_utf16().count() > 1800 {
+        bail!("Temporary path is too long for the Windows elevation prompt");
+    }
+    let mut system_buffer = vec![0u16; 32768];
+    let len = unsafe { GetSystemDirectoryW(system_buffer.as_mut_ptr(), system_buffer.len() as u32) } as usize;
+    if len == 0 || len >= system_buffer.len() {
+        bail!("Cannot locate the Windows system directory");
+    }
+    let powershell = PathBuf::from(std::ffi::OsString::from_wide(&system_buffer[..len]))
+        .join("WindowsPowerShell")
+        .join("v1.0")
+        .join("powershell.exe");
+    let status = tokio::task::spawn_blocking(move || {
+        use runas::Command as RunasCommand;
+        let mut command = RunasCommand::new(powershell);
+        command.args(&["-NoProfile", "-NonInteractive", "-Command", &bootstrap]);
+        command.show(false).gui(true).status()
+    })
+    .await
+    .context("complete service uninstall task failed")??;
+    match status.code() {
+        Some(0) => Ok(None),
+        Some(20) => Ok(Some(
+            "The service was removed, but its data could not be safely removed".into(),
+        )),
+        Some(21) => Ok(Some(
+            "The service was removed, but firewall cleanup records remain; service data was preserved".into(),
+        )),
+        Some(11) => bail!("Another user has service data; complete uninstall was not performed"),
+        Some(12) => bail!("The registered service uses an unexpected path; complete uninstall was not performed"),
+        Some(13) => bail!("The Windows service is still registered; its data was preserved"),
+        Some(code) => bail!("Complete uninstall safety check or service removal failed (status {code})"),
+        None => bail!("Complete uninstall did not finish"),
+    }
+}
+
 fn ensure_uninstall_success(status: &std::process::ExitStatus) -> Result<()> {
     if !status.success() {
         bail!(
@@ -1830,6 +1949,30 @@ impl ServiceManager {
 
     pub async fn refresh(&self) -> Result<()> {
         self.run_operation(async { self.confirm_ready().await }).await
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    pub(crate) async fn handle_complete_uninstall(&self) -> Result<Option<String>> {
+        let mut cleanup_warning = None;
+        self.run_operation(async {
+            let was_allowed = RUN_STATE.request_action(PendingAction::Uninstall);
+            run_action_restoring_sidecar(&RUN_STATE, was_allowed, async {
+                match complete_service_uninstall().await {
+                    Ok(warning) => {
+                        cleanup_warning = warning;
+                        RUN_STATE.observe(ServiceHealth::NotInstalled);
+                        Ok(())
+                    }
+                    Err(error) => {
+                        RUN_STATE.observe_current_health().await;
+                        Err(error)
+                    }
+                }
+            })
+            .await
+        })
+        .await?;
+        Ok(cleanup_warning)
     }
 
     pub async fn handle_service_status(&self, status: ServiceStatus) -> Result<()> {
